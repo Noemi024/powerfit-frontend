@@ -1,0 +1,42 @@
+:root {
+  --beige: #f5efe6;
+  --negro: #141414;
+  --rosa: #ec4899;
+  --rosa-oscuro: #b8236f;
+  --plomo: #4a4a4f;
+  --blanco: #ffffff;
+  font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  line-height: 1.5;
+  color-scheme: light;
+  color: var(--negro);
+  background-color: var(--beige);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--beige);
+  color: var(--negro);
+}
+
+h1, h2, h3, h4, h5, h6 { color: var(--negro); }
+
+input, select, button { font-family: inherit; }
+
+input:focus, select:focus {
+  border-color: var(--rosa) !important;
+  box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.25);
+}
+
+button { transition: all 0.2s ease; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--negro); }
+::-webkit-scrollbar-thumb { background: var(--plomo); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--rosa); }
