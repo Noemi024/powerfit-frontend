@@ -161,8 +161,8 @@ export default function Home() {
           <p style={{ color: '#d4d4d8' }}>Estamos listos para recibirte</p>
         </div>
         <div className="contacto-datos">
-          <div><MapPin size={18} color="#ec4899" /> Dirección del gimnasio</div>
-          <div><Phone size={18} color="#ec4899" /> 7XXXXXXX</div>
+          <div><MapPin size={18} color="#ec4899" /> Demetrio Moscoso 33, La Paz, Bolivia  </div>
+          <div><Phone size={18} color="#ec4899" /> 67101502</div>
           <div>@powerfit en Instagram</div>
           <div>PowerFit Gym en Facebook</div>
         </div>
