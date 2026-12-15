@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Dumbbell, User, Lock, ShieldCheck, RefreshCw, AlertTriangle } from 'lucide-react';
+import { Dumbbell, User, Lock, ShieldCheck, RefreshCw, AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { apiFetch, ApiError } from '../api/http';
 import { guardarSesion, type Rol } from '../utils/sesion';
 
@@ -26,6 +26,7 @@ export default function Login() {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [mostrarClave, setMostrarClave] = useState(false);
   const [captchaCode, setCaptchaCode] = useState('');
   const [captchaInput, setCaptchaInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -148,20 +149,30 @@ export default function Login() {
             </div>
           </div>
 
-          {/* Contraseña */}
+          {/* Contraseña con botón para mostrar u ocultar */}
           <div>
             <label style={labelStyle}>Contraseña</label>
-            <div style={campoStyle}>
-              <Lock size={18} color={colores.plomo} />
-              <input
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={cargando}
-                required
-                style={inputStyle}
-              />
+            <div style={{ ...campoStyle, justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flex: 1, minWidth: 0 }}>
+                <Lock size={18} color={colores.plomo} />
+                <input
+                  type={mostrarClave ? 'text' : 'password'}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={cargando}
+                  required
+                  style={inputStyle}
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setMostrarClave(!mostrarClave)}
+                title={mostrarClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: colores.plomo, display: 'flex', padding: '0.25rem' }}
+              >
+                {mostrarClave ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
           </div>
 
