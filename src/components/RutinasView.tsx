@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, Clock, Users, Plus, X, UserPlus, Search, Trash2, RotateCcw, Pencil, Save, AlertTriangle } from 'lucide-react';
+import { Activity, Clock, Users, Plus, X, UserPlus, Search, Trash2, RotateCcw, Pencil, Save, AlertTriangle, CheckCircle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import BotonReporte from './BotonReporte';
 import {
@@ -32,6 +32,7 @@ const c = {
 };
 
 type CampoClase = 'nombre' | 'instructor' | 'horario' | 'cupo';
+type Mensaje = { tipo: 'ok' | 'error'; texto: string } | null;
 
 // Mismas reglas que el backend (clase.dto.ts)
 const REGEX_HORARIO =
@@ -58,7 +59,7 @@ const validarInstructor = (valor: string): string | null => {
 const validarHorario = (valor: string): string | null => {
   const texto = valor.trim();
   if (!texto) return 'El horario es obligatorio.';
-  if (!REGEX_HORARIO.test(texto)) return 'Usa el formato "Días | HH:MM", por ejemplo: Lun - Mié - Vie | 07:00';
+  if (!REGEX_HORARIO.test(texto)) return 'Usa el formato "Días | HH:MM", por ejemplo: Lun - Mié - Vie | 07:00.';
   return null;
 };
 
@@ -79,6 +80,17 @@ const validarCampo = (campo: CampoClase, valor: string) => {
 
 const normalizar = (texto: string) =>
   texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+// Convierte cualquier error en un texto que explique el motivo
+const explicarError = (error: unknown, accion: string): string => {
+  if (error instanceof ApiError) {
+    return `${accion} ${error.message}`;
+  }
+  if (error instanceof TypeError) {
+    return `${accion} No hay conexión con el servidor. Revisa que el backend esté activo e inténtalo de nuevo.`;
+  }
+  return `${accion} Ocurrió un error inesperado. Revisa la consola (F12) para más detalles.`;
+};
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: c.plomo,
@@ -112,7 +124,7 @@ export default function RutinasView() {
   const [socios, setSocios] = useState<SocioApi[]>([]);
   const [verEliminadas, setVerEliminadas] = useState(false);
   const [cargando, setCargando] = useState(false);
-  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [mensaje, setMensaje] = useState<Mensaje>(null);
 
   // Formulario de crear / editar
   const [editandoId, setEditandoId] = useState<string | null>(null);
@@ -134,8 +146,11 @@ export default function RutinasView() {
     cupo: setCupo,
   };
 
-  const informar = (error: unknown, respaldo: string) =>
-    setMensaje({ tipo: 'error', texto: error instanceof ApiError ? error.message : respaldo });
+  // Muestra el mensaje arriba y lleva la pantalla hacia él
+  const mostrarMensaje = (tipo: 'ok' | 'error', texto: string) => {
+    setMensaje({ tipo, texto });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const cargar = async () => {
     setCargando(true);
@@ -144,7 +159,7 @@ export default function RutinasView() {
       setClases(clasesRes);
       setSocios(sociosRes.filter((s) => s.estado === 'Activo'));
     } catch (error) {
-      informar(error, 'No se pudieron cargar las clases.');
+      mostrarMensaje('error', explicarError(error, 'No se pudieron cargar las clases.'));
     } finally {
       setCargando(false);
     }
@@ -193,7 +208,13 @@ export default function RutinasView() {
       cupo: validarCupo(cupo) ?? undefined,
     };
     setErrores(nuevosErrores);
-    if (Object.values(nuevosErrores).some(Boolean)) return;
+
+    // Si hay campos inválidos, se explica cuáles son antes de enviar nada
+    const problemas = Object.values(nuevosErrores).filter(Boolean) as string[];
+    if (problemas.length > 0) {
+      mostrarMensaje('error', `No se guardó la clase. Revisa los campos marcados: ${problemas.join(' ')}`);
+      return;
+    }
 
     const datos = {
       nombre: nombre.trim().replace(/\s+/g, ' '),
@@ -205,15 +226,15 @@ export default function RutinasView() {
     try {
       if (editandoId) {
         await actualizarClase(editandoId, datos);
-        setMensaje({ tipo: 'ok', texto: 'Clase actualizada.' });
+        mostrarMensaje('ok', `La clase "${datos.nombre}" se actualizó correctamente.`);
       } else {
         await crearClase(datos);
-        setMensaje({ tipo: 'ok', texto: 'Clase creada.' });
+        mostrarMensaje('ok', `La clase "${datos.nombre}" se registró correctamente.`);
       }
       limpiarFormulario();
       await cargar();
     } catch (error) {
-      informar(error, 'No se pudo guardar la clase.');
+      mostrarMensaje('error', explicarError(error, 'No se guardó la clase.'));
     }
   };
 
@@ -221,41 +242,48 @@ export default function RutinasView() {
     if (!window.confirm(`¿Eliminar la clase ${clase.nombre}? Podrás restaurarla desde "Ver eliminadas".`)) return;
     try {
       await eliminarClase(clase.id);
+      mostrarMensaje('ok', `La clase "${clase.nombre}" se eliminó. Puedes restaurarla desde "Ver eliminadas".`);
       await cargar();
     } catch (error) {
-      informar(error, 'No se pudo eliminar la clase.');
+      mostrarMensaje('error', explicarError(error, 'No se pudo eliminar la clase.'));
     }
   };
 
   const handleRestaurar = async (clase: ClaseApi) => {
     try {
       await restaurarClase(clase.id);
+      mostrarMensaje('ok', `La clase "${clase.nombre}" se restauró correctamente.`);
       await cargar();
     } catch (error) {
-      informar(error, 'No se pudo restaurar la clase.');
+      mostrarMensaje('error', explicarError(error, 'No se pudo restaurar la clase.'));
     }
   };
 
   const handleInscribir = async (clase: ClaseApi) => {
     const socio = socioElegido[clase.id];
-    if (!socio) return;
+    if (!socio) {
+      mostrarMensaje('error', 'Primero elige un socio de la lista antes de inscribir.');
+      return;
+    }
     try {
       await inscribirSocio(clase.id, socio.id);
       setSocioElegido({ ...socioElegido, [clase.id]: undefined });
       setBusquedaPorClase({ ...busquedaPorClase, [clase.id]: '' });
-      setMensaje({ tipo: 'ok', texto: `${socio.nombre} quedó inscrito en ${clase.nombre}.` });
+      mostrarMensaje('ok', `${socio.nombre} quedó inscrito en "${clase.nombre}".`);
       await cargar();
     } catch (error) {
-      informar(error, 'No se pudo inscribir al socio.');
+      mostrarMensaje('error', explicarError(error, `No se pudo inscribir a ${socio.nombre}.`));
     }
   };
 
   const handleQuitar = async (clase: ClaseApi, socioId: string) => {
+    const socio = clase.sociosInscritos.find((s) => s.id === socioId);
     try {
       await quitarSocio(clase.id, socioId);
+      mostrarMensaje('ok', `${socio?.nombre ?? 'El socio'} fue quitado de "${clase.nombre}".`);
       await cargar();
     } catch (error) {
-      informar(error, 'No se pudo quitar al socio.');
+      mostrarMensaje('error', explicarError(error, 'No se pudo quitar al socio.'));
     }
   };
 
@@ -294,9 +322,32 @@ export default function RutinasView() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
+      {/* Mensaje de resultado: verde si salió bien, rojo con el motivo si falló */}
       {mensaje && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.7rem 0.9rem', borderRadius: '8px', border: `1px solid ${mensaje.tipo === 'ok' ? c.verde : c.rojo}`, backgroundColor: mensaje.tipo === 'ok' ? 'rgba(74, 222, 128, 0.1)' : 'rgba(251, 113, 133, 0.1)', color: mensaje.tipo === 'ok' ? c.verde : c.rojo, fontSize: '0.85rem', fontWeight: 600 }}>
-          <AlertTriangle size={16} /> {mensaje.texto}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '0.6rem',
+            padding: '0.9rem 1rem',
+            borderRadius: '10px',
+            border: `1px solid ${mensaje.tipo === 'ok' ? c.verde : c.rojo}`,
+            backgroundColor: mensaje.tipo === 'ok' ? 'rgba(74, 222, 128, 0.12)' : 'rgba(251, 113, 133, 0.12)',
+            color: mensaje.tipo === 'ok' ? c.verde : c.rojo,
+            fontSize: '0.9rem',
+            fontWeight: 600,
+          }}
+        >
+          {mensaje.tipo === 'ok' ? <CheckCircle size={18} style={{ flexShrink: 0 }} /> : <AlertTriangle size={18} style={{ flexShrink: 0 }} />}
+          <span style={{ flex: 1 }}>{mensaje.texto}</span>
+          <button
+            type="button"
+            onClick={() => setMensaje(null)}
+            title="Cerrar mensaje"
+            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', display: 'flex', padding: 0 }}
+          >
+            <X size={16} />
+          </button>
         </div>
       )}
 
