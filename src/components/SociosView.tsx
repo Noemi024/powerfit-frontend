@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Search, Trash2, CheckCircle, XCircle, RotateCcw, AlertTriangle } from 'lucide-react';
+import { UserPlus, Search, Trash2, Pencil, CheckCircle, XCircle, RotateCcw, AlertTriangle, Save, X } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import BotonReporte from './BotonReporte';
 import { validarNombre, validarCI, validarTelefono } from '../utils/validaciones';
@@ -21,6 +21,9 @@ const c = {
 };
 
 type CampoSocio = 'nombre' | 'ci' | 'telefono';
+type PlanSocio = 'Mensual' | 'Trimestral' | 'Anual VIP';
+
+const PLANES: PlanSocio[] = ['Mensual', 'Trimestral', 'Anual VIP'];
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: c.plomo,
@@ -64,6 +67,14 @@ export default function SociosView() {
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
   const [errores, setErrores] = useState<Partial<Record<CampoSocio, string>>>({});
+
+  // Campos del formulario de edición
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [editNombre, setEditNombre] = useState('');
+  const [editCi, setEditCi] = useState('');
+  const [editTelefono, setEditTelefono] = useState('');
+  const [editPlan, setEditPlan] = useState<PlanSocio>('Mensual');
+  const [erroresEdicion, setErroresEdicion] = useState<Partial<Record<CampoSocio, string>>>({});
 
   const cargar = async () => {
     setCargando(true);
@@ -118,6 +129,50 @@ export default function SociosView() {
     }
   };
 
+  const iniciarEdicion = (socio: SocioApi) => {
+    setEditandoId(socio.id);
+    setEditNombre(socio.nombre);
+    setEditCi(socio.ci);
+    setEditTelefono(socio.telefono ?? '');
+    setEditPlan(socio.plan as PlanSocio);
+    setErroresEdicion({});
+    setMensaje('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cancelarEdicion = () => {
+    setEditandoId(null);
+    setErroresEdicion({});
+  };
+
+  const guardarEdicion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editandoId) return;
+
+    const nuevosErrores: Partial<Record<CampoSocio, string>> = {
+      nombre: validarNombre(editNombre) ?? undefined,
+      ci: validarCI(editCi) ?? undefined,
+      telefono: validarTelefono(editTelefono) ?? undefined,
+    };
+    setErroresEdicion(nuevosErrores);
+    if (Object.values(nuevosErrores).some(Boolean)) return;
+
+    try {
+      await actualizarSocio(editandoId, {
+        nombre: editNombre.trim().replace(/\s+/g, ' '),
+        ci: editCi.trim(),
+        telefono: editTelefono.trim() || undefined,
+        plan: editPlan,
+      });
+      setEditandoId(null);
+      setErroresEdicion({});
+      setMensaje('Socio actualizado correctamente.');
+      await cargar();
+    } catch (error) {
+      setMensaje(error instanceof ApiError ? error.message : 'No se pudo actualizar el socio.');
+    }
+  };
+
   const toggleEstado = async (socio: SocioApi) => {
     try {
       const nuevo = socio.estado === 'Activo' ? 'Inactivo' : 'Activo';
@@ -132,6 +187,7 @@ export default function SociosView() {
     if (!window.confirm(`¿Eliminar a ${socio.nombre}? Podrás restaurarlo desde "Ver eliminados".`)) return;
     try {
       await eliminarSocio(socio.id);
+      if (editandoId === socio.id) cancelarEdicion();
       await cargar();
     } catch (error) {
       setMensaje(error instanceof ApiError ? error.message : 'No se pudo eliminar el socio.');
@@ -168,11 +224,13 @@ export default function SociosView() {
     nombreArchivo: verEliminados ? 'reporte_socios_eliminados' : 'reporte_socios',
   };
 
-  const mensajeError = (campo: CampoSocio) =>
-    errores[campo] ? <span style={{ fontSize: '0.75rem', color: c.rojo, fontWeight: 600 }}>{errores[campo]}</span> : null;
+  const mensajeError = (campo: CampoSocio, lista: Partial<Record<CampoSocio, string>>) =>
+    lista[campo] ? <span style={{ fontSize: '0.75rem', color: c.rojo, fontWeight: 600 }}>{lista[campo]}</span> : null;
 
-  const estiloCampoError = (campo: CampoSocio): React.CSSProperties =>
-    errores[campo] ? { ...campoStyle, border: `1px solid ${c.rojo}` } : campoStyle;
+  const estiloCampoError = (campo: CampoSocio, lista: Partial<Record<CampoSocio, string>>): React.CSSProperties =>
+    lista[campo] ? { ...campoStyle, border: `1px solid ${c.rojo}` } : campoStyle;
+
+  const socioEnEdicion = socios.find((s) => s.id === editandoId);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
@@ -180,6 +238,53 @@ export default function SociosView() {
       {mensaje && (
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.7rem 0.9rem', borderRadius: '8px', border: `1px solid ${c.rojo}`, backgroundColor: 'rgba(251, 113, 133, 0.1)', color: c.rojo, fontSize: '0.85rem', fontWeight: 600 }}>
           <AlertTriangle size={16} /> {mensaje}
+        </div>
+      )}
+
+      {/* Formulario de edición (aparece solo al pulsar el lápiz) */}
+      {editandoId && (
+        <div style={{ ...cardStyle, border: `1px solid ${c.rosa}` }}>
+          <h3 style={{ margin: '0 0 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.1rem', color: c.blanco }}>
+            <Pencil size={20} color={c.rosa} /> Editar socio{socioEnEdicion ? `: ${socioEnEdicion.nombre}` : ''}
+          </h3>
+
+          <form onSubmit={guardarEdicion} noValidate style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', alignItems: 'start' }}>
+            <label style={etiquetaStyle}>
+              Nombre y apellido *
+              <input type="text" value={editNombre} onChange={(e) => setEditNombre(e.target.value)} onBlur={() => setErroresEdicion({ ...erroresEdicion, nombre: validarCampo('nombre', editNombre) ?? undefined })} style={estiloCampoError('nombre', erroresEdicion)} />
+              {mensajeError('nombre', erroresEdicion)}
+            </label>
+
+            <label style={etiquetaStyle}>
+              C.I. *
+              <input type="text" value={editCi} onChange={(e) => setEditCi(e.target.value)} onBlur={() => setErroresEdicion({ ...erroresEdicion, ci: validarCampo('ci', editCi) ?? undefined })} style={estiloCampoError('ci', erroresEdicion)} />
+              {mensajeError('ci', erroresEdicion)}
+            </label>
+
+            <label style={etiquetaStyle}>
+              Celular
+              <input type="text" value={editTelefono} onChange={(e) => setEditTelefono(e.target.value)} onBlur={() => setErroresEdicion({ ...erroresEdicion, telefono: validarCampo('telefono', editTelefono) ?? undefined })} style={estiloCampoError('telefono', erroresEdicion)} />
+              {mensajeError('telefono', erroresEdicion)}
+            </label>
+
+            <label style={etiquetaStyle}>
+              Membresía
+              <select value={editPlan} onChange={(e) => setEditPlan(e.target.value as PlanSocio)} style={campoStyle}>
+                {PLANES.map((p) => (
+                  <option key={p} value={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+
+            <div style={{ gridColumn: '1 / -1', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button type="submit" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: c.rosa, color: c.blanco, border: 'none', borderRadius: '8px', padding: '0.6rem 1.2rem', fontWeight: 'bold', cursor: 'pointer', boxShadow: '0 4px 12px rgba(236, 72, 153, 0.3)' }}>
+                <Save size={16} /> Guardar cambios
+              </button>
+              <button type="button" onClick={cancelarEdicion} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: 'transparent', color: c.beige, border: `1px solid ${c.plomoBorde}`, borderRadius: '8px', padding: '0.6rem 1.2rem', fontWeight: 'bold', cursor: 'pointer' }}>
+                <X size={16} /> Cancelar
+              </button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -192,20 +297,20 @@ export default function SociosView() {
         <form onSubmit={handleAgregarSocio} noValidate style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', alignItems: 'start' }}>
           <label style={etiquetaStyle}>
             Nombre y apellido *
-            <input type="text" placeholder="Ej: Ana Quispe" value={nombre} onChange={(e) => setNombre(e.target.value)} onBlur={() => setErrores({ ...errores, nombre: validarCampo('nombre', nombre) ?? undefined })} style={estiloCampoError('nombre')} />
-            {mensajeError('nombre')}
+            <input type="text" placeholder="Ej: Ana Quispe" value={nombre} onChange={(e) => setNombre(e.target.value)} onBlur={() => setErrores({ ...errores, nombre: validarCampo('nombre', nombre) ?? undefined })} style={estiloCampoError('nombre', errores)} />
+            {mensajeError('nombre', errores)}
           </label>
 
           <label style={etiquetaStyle}>
             C.I. *
-            <input type="text" placeholder="Ej: 8452190 LP" value={ci} onChange={(e) => setCi(e.target.value)} onBlur={() => setErrores({ ...errores, ci: validarCampo('ci', ci) ?? undefined })} style={estiloCampoError('ci')} />
-            {mensajeError('ci')}
+            <input type="text" placeholder="Ej: 8452190 LP" value={ci} onChange={(e) => setCi(e.target.value)} onBlur={() => setErrores({ ...errores, ci: validarCampo('ci', ci) ?? undefined })} style={estiloCampoError('ci', errores)} />
+            {mensajeError('ci', errores)}
           </label>
 
           <label style={etiquetaStyle}>
             Celular
-            <input type="text" placeholder="Ej: 71548920" value={telefono} onChange={(e) => setTelefono(e.target.value)} onBlur={() => setErrores({ ...errores, telefono: validarCampo('telefono', telefono) ?? undefined })} style={estiloCampoError('telefono')} />
-            {mensajeError('telefono')}
+            <input type="text" placeholder="Ej: 71548920" value={telefono} onChange={(e) => setTelefono(e.target.value)} onBlur={() => setErrores({ ...errores, telefono: validarCampo('telefono', telefono) ?? undefined })} style={estiloCampoError('telefono', errores)} />
+            {mensajeError('telefono', errores)}
           </label>
 
           <label style={etiquetaStyle}>
@@ -304,9 +409,14 @@ export default function SociosView() {
                         <RotateCcw size={14} /> Restaurar
                       </button>
                     ) : (
-                      <button onClick={() => handleEliminar(socio)} title="Eliminar socio" style={{ background: 'transparent', border: 'none', color: c.rojo, cursor: 'pointer', padding: '0.25rem' }}>
-                        <Trash2 size={18} />
-                      </button>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <button onClick={() => iniciarEdicion(socio)} title="Editar socio" style={{ background: 'transparent', border: 'none', color: c.beige, cursor: 'pointer', padding: '0.25rem' }}>
+                          <Pencil size={18} />
+                        </button>
+                        <button onClick={() => handleEliminar(socio)} title="Eliminar socio" style={{ background: 'transparent', border: 'none', color: c.rojo, cursor: 'pointer', padding: '0.25rem' }}>
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>
