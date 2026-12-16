@@ -17,7 +17,7 @@ const ROSA: [number, number, number] = [236, 72, 153];
 const BEIGE: [number, number, number] = [245, 239, 230];
 const PLOMO: [number, number, number] = [74, 74, 79];
 
-export async function generarReportePDF(op: ReporteOpciones) {
+export async function crearDocumentoPDF(op: ReporteOpciones) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' });
   const ancho = doc.internal.pageSize.getWidth();
   const altoPagina = doc.internal.pageSize.getHeight();
@@ -91,5 +91,40 @@ export async function generarReportePDF(op: ReporteOpciones) {
     doc.text(`Página ${i} de ${total}`, ancho - 14, altoPagina - 8, { align: 'right' });
   }
 
+  return doc;
+}
+
+export async function imprimirYDescargarPDF(op: ReporteOpciones) {
+  const doc = await crearDocumentoPDF(op);
+
+  // Abre el diálogo de impresión del navegador usando el PDF generado
+  const blobUrl = URL.createObjectURL(doc.output('blob'));
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.src = blobUrl;
+
+  document.body.appendChild(iframe);
+
+  await new Promise<void>((resolve) => {
+    iframe.onload = () => {
+      setTimeout(() => {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        resolve();
+      }, 250);
+    };
+  });
+
+  // Descarga el archivo PDF después de lanzar la impresión
   doc.save(`${op.nombreArchivo}.pdf`);
+
+  setTimeout(() => {
+    document.body.removeChild(iframe);
+    URL.revokeObjectURL(blobUrl);
+  }, 2000);
 }
