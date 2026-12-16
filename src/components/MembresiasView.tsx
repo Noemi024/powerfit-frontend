@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { CreditCard, PlusCircle, Receipt, AlertTriangle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import BotonReporte from './BotonReporte';
+import { BotonReportePDF } from "./BotonReportePDF";
 import { listarPagos, registrarPago, type PagoApi } from '../api/pagos';
 import { listarSocios, type SocioApi } from '../api/socios';
 import { ApiError } from '../api/http';
@@ -219,7 +219,7 @@ export default function MembresiasView() {
           <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '1.1rem', color: c.blanco }}>
             <Receipt size={20} color={c.rosa} /> Historial de Pagos (Bs. {totalRecaudado})
           </h3>
-          <BotonReporte opciones={reporteIngresos} />
+          <BotonReportePDF opciones={reporteIngresos} />
         </div>
 
         <div style={{ overflowX: 'auto' }}>

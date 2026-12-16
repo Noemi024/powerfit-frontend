@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { History, LogIn, LogOut, Globe, Monitor, AlertTriangle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import BotonReporte from './BotonReporte';
+import { BotonReportePDF } from "./BotonReportePDF";
 import { listarAccesos, type RegistroAccesoApi } from '../api/log-accesos';
 import { ApiError } from '../api/http';
 
@@ -196,7 +196,7 @@ export default function LogAccesosView() {
       <div style={cardStyle}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
           <h3 style={{ margin: 0, fontSize: '1.1rem', color: c.blanco }}>Registros de acceso ({registros.length})</h3>
-          <BotonReporte opciones={reporte} />
+          <BotonReportePDF opciones={reporte} />
         </div>
 
         <div style={{ overflowX: 'auto' }}>
