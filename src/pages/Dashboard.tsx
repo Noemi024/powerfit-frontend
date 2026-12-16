@@ -29,7 +29,7 @@ import MembresiasView from '../components/MembresiasView';
 import RutinasView from '../components/RutinasView';
 import PromocionesView from '../components/PromocionesView';
 import LogAccesosView from '../components/LogAccesosView';
-import BotonReporte from '../components/BotonReporte';
+import { BotonReportePDF } from '../components/BotonReportePDF';
 import { cerrarSesionEnServidor } from '../api/auth';
 import { cerrarSesion } from '../utils/sesion';
 import '../styles/layout.css';
@@ -196,7 +196,7 @@ export default function Dashboard() {
         {activeTab === 'inicio' && (
           <>
             <div className="toolbar-reporte">
-              <BotonReporte opciones={reporteGeneral} />
+              <BotonReportePDF opciones={reporteGeneral} />
             </div>
 
             {/* Tarjetas de estadísticas rápidas (KPIs) */}

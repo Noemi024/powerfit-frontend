@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { UserPlus, Search, Trash2, Pencil, CheckCircle, XCircle, RotateCcw, AlertTriangle, Save, X } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
-import BotonReporte from './BotonReporte';
+import { BotonReportePDF } from './BotonReportePDF';
 import { validarNombre, validarCI, validarTelefono } from '../utils/validaciones';
 import { listarSocios, actualizarSocio, eliminarSocio, restaurarSocio, registrarSocio, type SocioApi } from '../api/socios';
 import { ApiError } from '../api/http';
@@ -366,7 +366,7 @@ export default function SociosView() {
             <button type="button" onClick={() => setVerEliminados(!verEliminados)} style={{ padding: '0.55rem 0.9rem', borderRadius: '8px', border: `1px solid ${c.plomoBorde}`, backgroundColor: 'transparent', color: c.beige, cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
               {verEliminados ? 'Ver activos' : 'Ver eliminados'}
             </button>
-            <BotonReporte opciones={reporteSocios} />
+            <BotonReportePDF opciones={reporteSocios} />
           </div>
         </div>
 

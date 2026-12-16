@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Activity, Clock, Users, Plus, X, UserPlus, Search, Trash2, RotateCcw, Pencil, Save, AlertTriangle, CheckCircle } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import BotonReporte from './BotonReporte';
+import { BotonReportePDF } from './BotonReportePDF';
 import {
   listarClases,
   crearClase,
@@ -421,7 +421,7 @@ export default function RutinasView() {
           <button type="button" onClick={() => setVerEliminadas(!verEliminadas)} style={{ padding: '0.55rem 0.9rem', borderRadius: '8px', border: `1px solid ${c.plomoBorde}`, backgroundColor: 'transparent', color: c.beige, cursor: 'pointer', fontWeight: 'bold', fontSize: '0.85rem', whiteSpace: 'nowrap' }}>
             {verEliminadas ? 'Ver activas' : 'Ver eliminadas'}
           </button>
-          <BotonReporte opciones={reporteRutinas} />
+          <BotonReportePDF opciones={reporteRutinas} />
         </div>
       </div>
 
