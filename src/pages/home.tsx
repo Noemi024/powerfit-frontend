@@ -1,6 +1,18 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Dumbbell, Check, MapPin, Phone, LogIn, UserPlus } from 'lucide-react';
+import imgGym1 from '../assets/G1.jpg';
+import imgGym2 from '../assets/G3.jpg';
+import imgGym3 from '../assets/G2.jpg';
+import imgGym4 from '../assets/G4.jpg';
+import imgGym5 from '../assets/G5.jpg';
+import imgGym6 from '../assets/G6.jpg';
 import '../styles/home.css';
+
+const imagenesHero = [imgGym1, imgGym2, imgGym3, imgGym4];
+
+// [CAMBIO PROMO 2X1] Arreglo con las 2 imágenes para el carrusel dentro de la tarjeta DICIEMBRE 2x1
+const imagenesPromo = [imgGym5, imgGym6];
 
 // Datos de ejemplo: reemplázalos con tus datos reales
 const planes = [
@@ -29,6 +41,27 @@ const entrenadores = [
 ];
 
 export default function Home() {
+  const [indiceImagen, setIndiceImagen] = useState(0);
+  // [CAMBIO PROMO 2X1] Estado para alternar entre las 2 imágenes dentro de la tarjeta DICIEMBRE 2x1
+  const [indicePromo, setIndicePromo] = useState(0);
+
+  useEffect(() => {
+    const intervalo = setInterval(() => {
+      setIndiceImagen((actual) => (actual + 1) % imagenesHero.length);
+    }, 4000);
+
+    return () => clearInterval(intervalo);
+  }, []);
+
+  // [CAMBIO PROMO 2X1] Temporizador automático cada 4 segundos para el carrusel de la tarjeta DICIEMBRE 2x1
+  useEffect(() => {
+    const intervaloPromo = setInterval(() => {
+      setIndicePromo((actual) => (actual + 1) % imagenesPromo.length);
+    }, 4000);
+
+    return () => clearInterval(intervaloPromo);
+  }, []);
+
   return (
     <div className="home">
       <header className="home-header">
@@ -49,12 +82,48 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="hero">
+      <section
+        className="hero"
+        style={{
+          position: 'relative',
+          backgroundImage: `linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.65)), url(${imagenesHero[indiceImagen]})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          transition: 'background-image 0.7s ease-in-out',
+        }}
+      >
         <h1>Supera tus <span>límites</span> cada día</h1>
         <p>Entrenamiento de fuerza, clases grupales y acompañamiento para que alcances tus metas.</p>
         <div className="hero-botones">
           <Link to="/register" className="btn btn-rosa">Registrar socio</Link>
           <a href="#planes" className="btn btn-outline">Ver planes</a>
+        </div>
+
+        <div
+          style={{
+            display: 'flex',
+            gap: '8px',
+            marginTop: '1.5rem',
+            justifyContent: 'center',
+          }}
+        >
+          {imagenesHero.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => setIndiceImagen(i)}
+              aria-label={`Cambiar a imagen ${i + 1}`}
+              style={{
+                width: indiceImagen === i ? '24px' : '10px',
+                height: '10px',
+                borderRadius: '999px',
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: indiceImagen === i ? '#ec4899' : 'rgba(255, 255, 255, 0.5)',
+                transition: 'all 0.3s ease',
+              }}
+            />
+          ))}
         </div>
       </section>
 
@@ -91,6 +160,7 @@ export default function Home() {
             <div key={p.nombre} className={`plan ${p.destacado ? 'plan-destacado' : ''}`}>
               <h3>{p.nombre}</h3>
               <div className="precio">{p.precio} <small>{p.periodo}</small></div>
+              {/* [CAMBIO PROMO 2X1] Se quitó el carrusel de aquí para dejarlo en la tarjeta DICIEMBRE 2x1 */}
               <ul>
                 {p.beneficios.map((b) => (
                   <li key={b}>
@@ -111,12 +181,109 @@ export default function Home() {
         <div className="section-titulo">
           <h2>Promociones del mes</h2>
         </div>
+        {/* [CAMBIO PROMO 2X1] Inicio del carrusel de 2 imágenes dentro de la tarjeta DICIEMBRE 2x1 */}
         <div className="promo">
           <div className="mes">{promocionDelMes.mes}</div>
           <h3>{promocionDelMes.titulo}</h3>
           <p>{promocionDelMes.descripcion}</p>
+
+          <div
+            style={{
+              maxWidth: '520px',
+              margin: '1.25rem auto 1.5rem',
+              position: 'relative',
+              borderRadius: '12px',
+              overflow: 'hidden',
+            }}
+          >
+            <img
+              src={imagenesPromo[indicePromo]}
+              alt={`Promoción Diciembre 2x1 imagen ${indicePromo + 1}`}
+              style={{
+                width: '100%',
+                height: '210px',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
+
+            <button
+              type="button"
+              onClick={() =>
+                setIndicePromo((actual) => (actual - 1 + imagenesPromo.length) % imagenesPromo.length)
+              }
+              aria-label="Imagen anterior de promoción"
+              style={{
+                position: 'absolute',
+                top: '50%',
+                left: '10px',
+                transform: 'translateY(-50%)',
+                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '50%',
+                width: '32px',
+                height: '32px',
+                cursor: 'pointer',
+                fontSize: '16px',
+              }}
+            >
+              ‹
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIndicePromo((actual) => (actual + 1) % imagenesPromo.length)}
+              aria-label="Siguiente imagen de promoción"
+              style={{
+                position: 'absolute',
+                top: '50%',
+                right: '10px',
+                transform: 'translateY(-50%)',
+                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                color: '#ffffff',
+                border: 'none',
+                borderRadius: '50%',
+                width: '32px',
+                height: '32px',
+                cursor: 'pointer',
+                fontSize: '16px',
+              }}
+            >
+              ›
+            </button>
+
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'center',
+                gap: '6px',
+                marginTop: '8px',
+              }}
+            >
+              {imagenesPromo.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setIndicePromo(i)}
+                  aria-label={`Ver imagen ${i + 1} de promoción`}
+                  style={{
+                    width: indicePromo === i ? '20px' : '9px',
+                    height: '9px',
+                    borderRadius: '999px',
+                    border: 'none',
+                    cursor: 'pointer',
+                    backgroundColor: indicePromo === i ? '#ec4899' : 'rgba(0, 0, 0, 0.25)',
+                    transition: 'all 0.3s ease',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
           <Link to="/register" className="btn btn-rosa">Aprovechar promoción</Link>
         </div>
+        {/* [CAMBIO PROMO 2X1] Fin del carrusel dentro de la tarjeta DICIEMBRE 2x1 */}
       </section>
 
       <section id="horarios" className="section">
